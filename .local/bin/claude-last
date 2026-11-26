@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Open Claude Code's most recent reply in nvim.
+# Usage: claude-last [transcript.jsonl]   (default: most recently active session)
+f="${1:-$(ls -t ~/.claude/projects/*/*.jsonl 2>/dev/null | head -1)}"
+[ -f "$f" ] || { echo "no transcript found" >&2; exit 1; }
+out=$(mktemp --suffix=.md)
+jq -rs '
+  [ .[] | select(.type=="user" or .type=="assistant") ] as $m
+  | ( [ $m | to_entries[]
+        | select(.value.type=="user"
+                 and ((.value.message.content|type)=="string"
+                      or any(.value.message.content[]?; .type=="text")))
+        | .key ] | last // -1 ) as $u
+  | [ $m[($u+1):][] | select(.type=="assistant")
+      | .message.content[]? | select(.type=="text") | .text ]
+  | join("\n\n")
+' "$f" > "$out"
+${NVIM_CMD:-nvim} "$out"
+rm -f "$out"
