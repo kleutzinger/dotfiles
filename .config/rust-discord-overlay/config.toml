@@ -1,0 +1,125 @@
+audio_assist = false
+show_test_users = false
+
+[voice]
+enabled = true
+anchor = "topleft"
+x = 10
+y = 200
+width = 300
+height = 600
+show_avatar = true
+icon_size = 45
+square_avatar = false
+fancy_border = false
+icon_transparency = 1.0
+avatar_bg_color = [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+]
+show_names = false
+nick_length = 8
+font = "Sans 46"
+text_padding = 6
+text_baseline_adj = 0
+horizontal = false
+icon_spacing = 0
+vert_edge_padding = 5
+horz_edge_padding = 5
+overflow = 0
+order = "alphabetical"
+only_speaking = true
+only_speaking_grace = 0
+highlight_self = false
+hide_self = true
+show_title = false
+show_connection = false
+show_disconnected = false
+fade_time = 5.0
+fade_out_inactive = false
+fade_out_limit = 0.3
+inactive_time = 10
+inactive_fade_time = 30
+border_width = 2
+talking_color = [
+    0.0,
+    0.7,
+    0.0,
+    1.0,
+]
+talking_bg_color = [
+    0.11299999803304672,
+    0.11299999803304672,
+    0.11299999803304672,
+    0.4560000002384186,
+]
+talking_border_color = [
+    0.14901961386203766,
+    0.6352941393852234,
+    0.4117647111415863,
+    1.0,
+]
+idle_color = [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+]
+idle_bg_color = [
+    0.113,
+    0.113,
+    0.113,
+    0.456,
+]
+idle_border_color = [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+]
+mute_color = [
+    0.6,
+    0.0,
+    0.0,
+    1.0,
+]
+mute_bg_color = [
+    0.113,
+    0.113,
+    0.113,
+    0.456,
+]
+bg_color = [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+]
+
+[text]
+enabled = false
+anchor = "topright"
+x = 10
+y = 11
+width = 400
+height = 300
+channel_id = ""
+font = "Sans 12"
+fg_color = [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+]
+bg_color = [
+    0.0,
+    0.0,
+    0.0,
+    0.4,
+]
+message_limit = 20
+popup_style = false
+popup_time = 30
+show_attachments = true
