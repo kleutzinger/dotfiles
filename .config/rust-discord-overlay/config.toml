@@ -3,15 +3,15 @@ show_test_users = false
 
 [voice]
 enabled = true
-anchor = "topleft"
-x = 10
-y = 200
+anchor = "bottomright"
+x = 0
+y = 0
 width = 300
 height = 600
 show_avatar = true
-icon_size = 45
+icon_size = 55
 square_avatar = false
-fancy_border = false
+fancy_border = true
 icon_transparency = 1.0
 avatar_bg_color = [
     0.0,
@@ -20,7 +20,7 @@ avatar_bg_color = [
     0.0,
 ]
 show_names = false
-nick_length = 8
+nick_length = 5
 font = "Sans 46"
 text_padding = 6
 text_baseline_adj = 0
@@ -29,15 +29,15 @@ icon_spacing = 0
 vert_edge_padding = 5
 horz_edge_padding = 5
 overflow = 0
-order = "alphabetical"
+order = "lastspoken"
 only_speaking = true
-only_speaking_grace = 0
+only_speaking_grace = 1
 highlight_self = false
 hide_self = true
 show_title = false
 show_connection = false
 show_disconnected = false
-fade_time = 5.0
+fade_time = 2.0
 fade_out_inactive = false
 fade_out_limit = 0.3
 inactive_time = 10
