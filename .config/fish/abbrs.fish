@@ -61,6 +61,7 @@ abbr r 'reset'
 abbr -a L --position anywhere --set-cursor "% | less"
 abbr grv 'gh repo view --web'
 abbr f 'food'
+abbr fw 'food water'
 abbr bbb 'brackets.py bracket --execute'
 abbr vz visidata
 abbr fff 'coconut.py --path (readlink -f (fzf))'
