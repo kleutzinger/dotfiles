@@ -32,6 +32,13 @@ if not API_KEY:
 
 PARRY_API_KEY = os.getenv("PARRY_GG_API_KEY")
 
+DEPLOYED_TRILIUM_URL = "https://tril.kevbot.xyz"
+LOCAL_TRILIUM_URL = "http://127.0.0.1:37840"
+# Switched to the local instance by the --local flag
+trilium_url = DEPLOYED_TRILIUM_URL
+# Seconds to wait on trilium before giving up
+TRILIUM_TIMEOUT = 10
+
 
 class Bracket(TypedDict):
     title: str
@@ -78,7 +85,15 @@ def url2slug(url: str) -> str:
 
 def get_brackets() -> List[Bracket]:
     """Fetch brackets from the API"""
-    return requests.get("https://tril.kevbot.xyz/custom/brackets").json()
+    try:
+        response = requests.get(
+            f"{trilium_url}/custom/brackets", timeout=TRILIUM_TIMEOUT
+        )
+        response.raise_for_status()
+        return response.json()
+    except requests.RequestException as e:
+        hint = "" if trilium_url == LOCAL_TRILIUM_URL else " (try --local-trilium)"
+        raise click.ClickException(f"Could not reach {trilium_url}: {e}{hint}")
 
 
 # Known Melee characters for parsing
@@ -127,7 +142,9 @@ def fetch_character_html(force: bool = False) -> str:
             return f.read()
 
     try:
-        response = requests.get("https://tril.kevbot.xyz/custom/brackets-html/")
+        response = requests.get(
+            f"{trilium_url}/custom/brackets-html/", timeout=TRILIUM_TIMEOUT
+        )
         response.raise_for_status()
         html = response.text
         with open(CHAR_CACHE_FILE, "w") as f:
@@ -432,9 +449,16 @@ def print_and_copy_sets(kevbot_sets: list[dict]) -> None:
 
 
 @click.group()
-def cli():
+@click.option(
+    "--local-trilium",
+    is_flag=True,
+    help=f"Use the local trilium ({LOCAL_TRILIUM_URL}) instead of the deployed one ({DEPLOYED_TRILIUM_URL})",
+)
+def cli(local_trilium: bool):
     """Bracket information tool"""
-    pass
+    global trilium_url
+    if local_trilium:
+        trilium_url = LOCAL_TRILIUM_URL
 
 
 def get_latest_bracket() -> Bracket:
