@@ -31,7 +31,6 @@ git-delta
 github-cli
 go-task-bin
 herdr-app-bin
-herdr-app-bin\nherdr-core-bin
 herdr-core-bin
 html2md
 htop
