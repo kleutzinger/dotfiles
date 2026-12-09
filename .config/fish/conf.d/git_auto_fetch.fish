@@ -43,7 +43,15 @@ function __git_auto_fetch_check --description "Fetch periodically and report com
         command mkdir -p "$cache_dir"; or return
         printf '%s\n' "$now" >"$fetch_stamp"; or return
         GIT_TERMINAL_PROMPT=0 command git fetch --quiet --prune </dev/null >/dev/null 2>&1 &
-        disown
+        set -l fetch_pid $last_pid
+        disown $fetch_pid
+        # On repo entry, give the fetch up to ~2s so the notice shows immediately.
+        if test "$entered_repo" = 1
+            for i in (seq 20)
+                kill -0 $fetch_pid 2>/dev/null; or break
+                sleep 0.1
+            end
+        end
     end
 
     set -l behind (command git rev-list --count "HEAD..$upstream" 2>/dev/null)
