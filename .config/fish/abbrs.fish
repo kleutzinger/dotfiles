@@ -65,6 +65,7 @@ abbr fw 'food water'
 abbr bbb 'brackets.py bracket --execute'
 abbr vz visidata
 abbr fff 'coconut.py --path (readlink -f (fzf))'
+abbr c 'claude'
 
 alias define "sdcv"
 
