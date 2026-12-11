@@ -6,8 +6,8 @@
 #   MTPLX_ROLE=client   control a server over Tailscale; also set MTPLX_SERVER_HOST
 # With no env file nothing here runs: `state` prints "disabled" and the rest refuse.
 #
-# Usage: mtplx-server.sh {state|start|stop|restart|status|status-line|last-speed|token|logs}
-#   state: running | loading | stopped | unreachable | unauthorized | disabled
+# Usage: mtplx-server.sh {state|start|stop|restart|status|status-line|last-speed|tailscale [up|down]|token|logs}
+#   state: running | loading | offline (up, Tailscale down) | stopped | unreachable | unauthorized | disabled
 set -u
 
 CONF_DIR="${MTPLX_CONF_DIR:-$HOME/.config/mtplx}"
@@ -36,7 +36,16 @@ token() {
 ts_bin() {
   command -v tailscale 2>/dev/null || { [[ -x /Applications/Tailscale.app/Contents/MacOS/Tailscale ]] && echo /Applications/Tailscale.app/Contents/MacOS/Tailscale; }
 }
-bind_host() { local t; t=$(ts_bin) || return 1; "$t" ip -4 2>/dev/null | head -1; }
+# `tailscale ip -4` keeps printing the old address while Tailscale is stopped, so ask `status`
+# (exit 0 only when the backend is Running) before trusting it.
+ts_running() { local t; t=$(ts_bin) || return 1; "$t" status >/dev/null 2>&1; }
+bind_host() { local t; t=$(ts_bin) || return 1; ts_running || return 1; "$t" ip -4 2>/dev/null | head -1; }
+
+# Is Tailscale up on this machine? Prints up | down | missing.
+ts_state() {
+  ts_bin >/dev/null || { echo missing; return 0; }
+  if ts_running; then echo up; else echo down; fi
+}
 
 # ---------------------------------------------------------------- server role
 
@@ -53,8 +62,10 @@ server_pid() { if pid_alive; then cat "$PID_FILE"; else listener_pid; fi; }
 
 # Check the local process first: connecting to our own Tailscale address with nothing
 # listening hangs for the full timeout instead of being refused.
+# offline = the process is alive but Tailscale is down, so it has no address to be reached on.
 srv_state() {
   if ! pid_alive && [[ -z "$(listener_pid)" ]]; then echo stopped
+  elif [[ -z "$(bind_host)" ]]; then echo offline
   elif srv_healthy; then echo running
   else echo loading; fi
 }
@@ -63,6 +74,7 @@ srv_start() {
   mkdir -p "$STATE_DIR"
   case "$(srv_state)" in
     running) echo "already running"; return 0 ;;
+    offline) echo "already running (Tailscale is down, so it can't be reached)"; return 0 ;;
     loading) echo "already loading"; return 0 ;;
   esac
   local host; host=$(bind_host)
@@ -183,7 +195,13 @@ case "${1:-}" in
       server) srv_last_speed ;;
       client) remote GET /status; [[ "$REMOTE_CODE" == 200 ]] && echo "$REMOTE_BODY" | sed -n 2p ;;
     esac ;;
+  tailscale)  # no argument: print the state; `up` / `down`: change it, then print the new state
+    case "${2:-}" in
+      up|down) t=$(ts_bin) || die "tailscale isn't installed"; "$t" "$2" >/dev/null 2>&1; s=$(ts_state); echo "$s"
+               if [[ "$2" == up ]]; then [[ "$s" == up ]]; else [[ "$s" == down ]]; fi ;;
+      *) ts_state ;;
+    esac ;;
   token) token ;;
   logs) require_server; tail -f "$LOG_FILE" ;;
-  *) echo "usage: $0 {state|start|stop|restart|status|status-line|last-speed|token|logs}" >&2; exit 2 ;;
+  *) echo "usage: $0 {state|start|stop|restart|status|status-line|last-speed|tailscale [up|down]|token|logs}" >&2; exit 2 ;;
 esac

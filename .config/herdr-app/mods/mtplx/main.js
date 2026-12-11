@@ -11,6 +11,7 @@ export default class Mtplx extends View {
     this.state = "unknown"; // unknown | stopped | loading | running
     this.busy = null; // "starting" | "stopping" while an action runs
     this.speed = ""; // last generation's decode speed, e.g. "48 tok/s"
+    this.ts = "unknown"; // up | down | missing | unknown (Tailscale on this machine)
     if (checking()) return;
     cx.timer.every(4000, (cx) => {
       if (window()?.visible !== false) this.poll(cx);
@@ -18,11 +19,13 @@ export default class Mtplx extends View {
     this.poll(cx);
     cx.spawn(async (cx) => {
       for (;;) {
-        const c = await nextCommand();
-        const name = typeof c === "string" ? c : c?.command ?? c?.name;
-        if (name === "mtplx.start") this.act("start", cx);
-        else if (name === "mtplx.stop") this.act("stop", cx);
-        else if (name === "mtplx.toggle") this.act(this.state === "stopped" || this.state === "unknown" ? "start" : "stop", cx);
+        const raw = String(await nextCommand());
+        const name = raw.replace(/^mtplx[.:]/, "");
+        if (name === "start") this.act("start", cx);
+        else if (name === "stop") this.act("stop", cx);
+        else if (name === "ts-up") this.tsAct("up", cx);
+        else if (name === "ts-down") this.tsAct("down", cx);
+        else if (name === "toggle") this.act(this.state === "stopped" || this.state === "unknown" ? "start" : "stop", cx);
       }
     });
   }
@@ -34,6 +37,9 @@ export default class Mtplx extends View {
       try {
         next = (await exec(script(), ["state"], { timeout: 8000 })).stdout.trim() || "unknown";
       } catch (_e) {}
+      try {
+        this.ts = (await exec(script(), ["tailscale"], { timeout: 5000 })).stdout.trim() || "unknown";
+      } catch (_e) {}
       if (next === "running") {
         try {
           this.speed = (await exec(script(), ["last-speed"], { timeout: 5000 })).stdout.trim();
@@ -42,9 +48,28 @@ export default class Mtplx extends View {
       const prev = this.state;
       this.state = next;
       // Tell me when it comes up or goes away on its own (not just through this bar).
-      if (prev === "loading" && next === "running" && !this.busy) notify({ title: "MTPLX server is up", level: "success", timeout: 4000 });
-      if (prev === "running" && next === "stopped" && !this.busy) notify({ title: "MTPLX server stopped", level: "warning", timeout: 6000 });
+      const quiet = this.busy || Date.now() < (this.quietUntil ?? 0); // our own action already posted its toast
+      if (prev === "loading" && next === "running" && !quiet) notify({ title: "MTPLX server is up", level: "success", timeout: 4000 });
+      if (prev === "running" && next === "stopped" && !quiet) notify({ title: "MTPLX server stopped", level: "warning", timeout: 6000 });
       cx.notify();
+    });
+  }
+
+  // Tailscale up / down (this machine). Slow-ish (a few seconds), so show a busy label meanwhile.
+  tsAct(action, cx) {
+    if (this.tsBusy) return;
+    this.tsBusy = action === "up" ? "connecting…" : "disconnecting…";
+    cx.notify();
+    cx.spawn(async (cx) => {
+      let r;
+      try {
+        r = await exec(script(), ["tailscale", action], { timeout: 45000 });
+      } catch (e) {
+        r = { code: 1, stdout: "", stderr: String(e) };
+      }
+      this.tsBusy = null;
+      if (r.code !== 0) notify({ title: `Tailscale ${action} failed`, body: "Still " + (r.stdout.trim() || "unknown") + "; try the Tailscale app if it needs a login.", level: "error" });
+      this.poll(cx);
     });
   }
 
@@ -61,6 +86,7 @@ export default class Mtplx extends View {
         r = { code: 1, stdout: "", stderr: String(e) };
       }
       this.busy = null;
+      this.quietUntil = Date.now() + 10000;
       const last = (r.stderr || r.stdout).trim().split("\n").pop();
       if (r.code !== 0) notify({ title: `MTPLX ${action} failed`, body: last, level: "error" });
       else notify({ title: action === "start" ? "MTPLX server is up" : "MTPLX server stopped", level: "success", timeout: 4000 });
@@ -74,19 +100,35 @@ export default class Mtplx extends View {
     // Not configured on this machine (no ~/.config/mtplx/env): show nothing.
     if (s === "disabled") return div().size_full().bg(t.chrome);
     const down = s === "unreachable" || s === "unauthorized";
-    const color = s === "running" ? t.done : s === "loading" ? t.working : down ? t.blocked : t.dim;
+    // Down / unreachable is grayed out, not red. Only a rejected token (a config error to fix) stays red.
+    const bad = s === "unauthorized";
+    const color = s === "running" ? t.done : s === "loading" || s === "offline" ? t.working : bad ? t.blocked : t.dim;
     const label = this.busy === "stopping" ? "MTPLX stopping…"
       : s === "running" ? "MTPLX running"
       : s === "loading" ? "MTPLX loading…"
+      : s === "offline" ? "MTPLX up (Tailscale down)"
       : s === "stopped" ? "MTPLX stopped"
       : s === "unreachable" ? "MTPLX unreachable"
       : s === "unauthorized" ? "MTPLX token rejected"
       : "MTPLX …";
-    const action = s === "running" || s === "loading" ? "Stop" : "Start";
+    const action = s === "running" || s === "loading" || s === "offline" ? "Stop" : "Start";
     const dot = div().size(8).rounded_full().bg(color);
-    return h_flex().size_full().bg(t.chrome).border_t(1).border_color(t.border).px(10).gap(8).items_center().text_size(12)
+    // Far left: Tailscale. Far right: MTPLX status, speed and the Start/Stop button.
+    // The Tailscale label is the button: "Tailscale running" / "Tailscale stopped"; click to flip it.
+    const tsLabel = this.tsBusy ? `Tailscale ${this.tsBusy}` : this.ts === "up" ? "Tailscale running" : "Tailscale stopped";
+    const tsAction = this.ts === "up" ? "down" : "up";
+    const tailscale = h_flex().id("ts-toggle").gap(6).px(6).py(2).rounded(5).items_center().text_color(t.dim)
+      .when(!this.tsBusy, (el) => el.cursor_pointer()
+        .tooltip(tsAction === "down" ? "Click to disconnect Tailscale" : "Click to connect Tailscale")
+        .hover((h) => h.bg(t.hover).text_color(t.foreground))
+        .on_click((_e, cx) => this.tsAct(tsAction, cx)))
+      .child(div().size(6).rounded_full().bg(this.ts === "up" && !this.tsBusy ? t.done : t.dim))
+      .child(tsLabel);
+    return h_flex().size_full().bg(t.chrome).border_t(1).border_color(t.border).pl(4).pr(10).gap(8).items_center().text_size(12)
+      .when(this.ts === "up" || this.ts === "down", (el) => el.child(tailscale))
+      .child(div().flex_1())
       .child(s === "loading" ? dot.loop("opacity", { from: 0.35, to: 1, period: 1000 }) : dot)
-      .child(div().text_color(s === "running" ? t.foreground : down ? t.blocked : t.muted).child(label))
+      .child(div().text_color(s === "running" ? t.foreground : bad ? t.blocked : s === "unreachable" ? t.dim : t.muted).child(label))
       .when(s === "running" && this.speed, (el) => el.child(div().text_color(t.dim).child(`· ${this.speed}`)))
       .when(s !== "unknown" && !down && !this.busy, (el) =>
         el.child(div().id("mtplx-toggle").px(8).py(2).rounded(5).text_color(t.muted).cursor_pointer()

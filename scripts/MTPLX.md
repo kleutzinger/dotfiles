@@ -34,6 +34,11 @@ Then in herdr-app switch to the `main-mtplx` layout (bottom bar) or use the pale
 
 ## States
 
-running | loading | stopped | unreachable (server off / Tailscale down) | unauthorized (token mismatch) | disabled (no role)
+running | loading | offline (server up but Tailscale is down on the server) | stopped | unreachable (server machine off / Tailscale down / daemon not running) | unauthorized (token mismatch) | disabled (no role)
 
-`~/scripts/mtplx-server.sh {state|start|stop|restart|status|status-line|last-speed|token|logs}`
+`~/scripts/mtplx-server.sh {state|start|stop|restart|status|status-line|last-speed|tailscale [up|down]|token|logs}`
+
+The herdr-app bar (layout `main-mtplx`): Tailscale on the far left (click to connect/disconnect), MTPLX status,
+speed and Start/Stop on the far right. Popups go top right via the `toast-intake` + `toast-host` mods
+(`"toast": "toast-intake"` and a floating `toast-host` block in the layout).
+Note: `tailscale ip -4` keeps answering while Tailscale is stopped, so "up" is decided by `tailscale status`.

@@ -3,8 +3,30 @@
   "size": 26,
   "title": "MTPLX server",
   "palette": [
-    { "title": "MTPLX: start or stop server", "command": "mtplx.toggle", "words": "qwen local llm server" },
-    { "title": "MTPLX: start server", "command": "mtplx.start", "words": "qwen local llm" },
-    { "title": "MTPLX: stop server", "command": "mtplx.stop", "words": "qwen local llm" }
+    {
+      "title": "MTPLX: start or stop server",
+      "command": "mtplx.toggle",
+      "words": "qwen local llm server"
+    },
+    {
+      "title": "MTPLX: start server",
+      "command": "mtplx.start",
+      "words": "qwen local llm"
+    },
+    {
+      "title": "MTPLX: stop server",
+      "command": "mtplx.stop",
+      "words": "qwen local llm"
+    },
+    {
+      "title": "Tailscale: connect (up)",
+      "command": "mtplx.ts-up",
+      "words": "tailscale vpn tailnet"
+    },
+    {
+      "title": "Tailscale: disconnect (down)",
+      "command": "mtplx.ts-down",
+      "words": "tailscale vpn tailnet"
+    }
   ]
 }

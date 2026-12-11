@@ -451,5 +451,16 @@
     12,
     16
   ],
-  "preview": "mods/sheet-tabs/preview.svg"
+  "preview": "mods/sheet-tabs/preview.svg",
+  "toast": "toast-intake",
+  "floating": [
+    {
+      "id": "toasts",
+      "content": {
+        "mod": "toast-host"
+      },
+      "edge": "right",
+      "align": "start"
+    }
+  ]
 }
