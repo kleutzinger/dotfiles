@@ -233,6 +233,24 @@ def run_command(cmd: List[str], capture: bool = True) -> str:
         return ""
 
 
+def ask_show_pictures() -> str:
+    """Ask whether to show sensitive info (path/uri) and pictures.
+    Blocks until answered.
+    Returns 'show' (y), 'first' (f: skip images but keep going),
+    'path' (p: print path/info and ask again), or 'cancel'."""
+    print(
+        "Show path & pictures? [y]es / [n]o / [f]irst (skip images) / [p]ath info:"
+    )
+    answer = sys.stdin.readline().strip().lower()
+    if answer in ("y", "yes"):
+        return "show"
+    if answer in ("f", "first", "--first", "-f"):
+        return "first"
+    if answer in ("p", "path"):
+        return "path"
+    return "cancel"
+
+
 def countdown_clear(seconds: int):
     """Countdown and clear screen"""
     print(f"clearing in {seconds} seconds...")
@@ -314,7 +332,21 @@ def create_coconut(
     if path:
         vlc_cmd = ["fish", "-c", f"recent_played_vlc.py --json --path '{path}'"]
     vlc_data = run_command(vlc_cmd)
-    print(vlc_data)
+    # Gate sensitive output (path/uri) and pictures behind one prompt
+    if first_thumb:
+        mode = "first"
+    else:
+        while True:
+            mode = ask_show_pictures()
+            if mode == "path":
+                print(vlc_data)
+                continue
+            break
+        if mode == "cancel":
+            print("Cancelled.")
+            sys.exit(1)
+    if mode == "show":
+        print(vlc_data)
     data = json.loads(vlc_data)
     uri = data["uri"]
     vlc_sec = data["sec"]
@@ -326,7 +358,7 @@ def create_coconut(
 
     seek_to = f"00:00:{sec_value}" if sec_value > 0 else "30%"
 
-    def generate_and_select_thumbnail(path: str, seek_to: str) -> str:
+    def generate_and_select_thumbnail(path: str, seek_to: str, mode: str) -> str:
         """Generate multiple thumbnails and let user select one.
         Returns the path to the selected thumbnail."""
         while True:
@@ -373,20 +405,22 @@ def create_coconut(
 
             # Let user select preferred thumbnail
             selector_args = ["image_selector.py"] + thumbnail_paths
-            if first_thumb:  # pick the first thumbnail if --first is set
-                print(f"Selecting first thumbnail: {thumbnail_paths[0]}")
+            if mode == "first":
+                print(
+                    f"Images suppressed, selecting first thumbnail: {thumbnail_paths[0]}"
+                )
                 selected_path = thumbnail_paths[0]
             else:
                 selected_path = run_command(selector_args, capture=True).strip()
 
-            # Show selected thumbnail
-            print(f"Selected: timg '{selected_path}'")
-            print(f"temp_dir: {temp_dir}")
-            run_command(["timg", selected_path], capture=False)
+                # Show selected thumbnail (confirmation already given)
+                print(f"Selected: timg '{selected_path}'")
+                print(f"temp_dir: {temp_dir}")
+                run_command(["timg", selected_path], capture=False)
             return selected_path
 
     # Get thumbnail using the new function
-    thumbnail_path = generate_and_select_thumbnail(path, seek_to)
+    thumbnail_path = generate_and_select_thumbnail(path, seek_to, mode)
 
     # Prepare upload data
 
@@ -400,7 +434,8 @@ def create_coconut(
             "note": note,
         }
 
-        print(to_upload)
+        if mode == "show":
+            print(to_upload)
         print("upload? ctrl+c to cancel")
         countdown_clear(3)
         out = pb.collection("coconuts").create(to_upload)
@@ -432,7 +467,7 @@ def create_coconut(
 @click.option(
     "--first",
     "-f",
-    help="choose the first thumbnail",
+    help="choose the first thumbnail (suppress images)",
     is_flag=True,
     default=False,
 )
