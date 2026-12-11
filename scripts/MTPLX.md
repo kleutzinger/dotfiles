@@ -1,0 +1,39 @@
+# MTPLX local LLM (Qwen) — who runs it, who controls it
+
+Only one machine (the "server", the Mac with the memory for it) actually runs the model.
+Every other machine is a "client": it shows the server's state in herdr-app and can start/stop it
+over Tailscale. Nothing in yadm runs on a machine until that machine has a role.
+
+Role + secret are per-machine and **not tracked by yadm**:
+
+    ~/.config/mtplx/env     MTPLX_ROLE=server | client   (+ MTPLX_SERVER_HOST=<tailscale name or 100.x ip>)
+    ~/.config/mtplx/token   shared secret (control daemon auth + LLM API key)
+                            -- or $MTPLX_TOKEN, or `atuin kv set --key MTPLX_TOKEN … -n env`
+
+No env file => `mtplx-server.sh state` prints `disabled`, the herdr-app bar draws nothing, pi stays quiet.
+
+## Server (this is the only machine that needs mtplx installed)
+
+    pipx install --python python3.13 mtplx      # 3.0.0 needs Python <= 3.14 wheels
+    mkdir -p ~/.config/mtplx && chmod 700 ~/.config/mtplx
+    echo MTPLX_ROLE=server > ~/.config/mtplx/env
+    openssl rand -hex 24 > ~/.config/mtplx/token && chmod 600 ~/.config/mtplx/token
+    ~/scripts/mtplx-control.py install          # launchd agent, listens on the Tailscale IP :8765 only
+    atuin kv set --key MTPLX_TOKEN "$(cat ~/.config/mtplx/token)" -n env   # hand the secret to clients
+
+The model server itself listens on the Tailscale IP :8000 with the token as API key (never the LAN).
+
+## Client
+
+    mkdir -p ~/.config/mtplx
+    printf 'MTPLX_ROLE=client\nMTPLX_SERVER_HOST=<server tailscale ip/name>\n' > ~/.config/mtplx/env
+    # token: pulled from atuin kv automatically, or copy it to ~/.config/mtplx/token
+
+Then in herdr-app switch to the `main-mtplx` layout (bottom bar) or use the palette entries
+"MTPLX: start or stop server".
+
+## States
+
+running | loading | stopped | unreachable (server off / Tailscale down) | unauthorized (token mismatch) | disabled (no role)
+
+`~/scripts/mtplx-server.sh {state|start|stop|restart|status|status-line|last-speed|token|logs}`

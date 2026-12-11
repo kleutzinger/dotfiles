@@ -1,0 +1,43 @@
+{
+  "providers": {
+    "mtplx": {
+      "baseUrl": "http://100.125.220.8:8000/v1",
+      "api": "openai-completions",
+      "apiKey": "!$HOME/scripts/mtplx-server.sh token",
+      "models": [
+        {
+          "id": "mtplx-qwen4-35b-a3b-bare-speed",
+          "name": "Qwen 4 35B (MTPLX)",
+          "reasoning": true,
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 131072,
+          "maxTokens": 16384,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "samplingParams": {
+            "temperature": 1.0,
+            "top_p": 0.95,
+            "top_k": 20,
+            "min_p": 0.0,
+            "presence_penalty": 0.0,
+            "repetition_penalty": 1.0
+          },
+          "samplingParamsByThinkingLevel": {
+            "off": {
+              "temperature": 0.7,
+              "top_p": 0.8,
+              "presence_penalty": 1.5
+            }
+          }
+        }
+      ]
+    }
+  }
+}
