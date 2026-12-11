@@ -26,8 +26,13 @@ The model server itself listens on the Tailscale IP :8000 with the token as API 
 ## Client
 
     mkdir -p ~/.config/mtplx
-    printf 'MTPLX_ROLE=client\nMTPLX_SERVER_HOST=<server tailscale ip/name>\n' > ~/.config/mtplx/env
-    # token: pulled from atuin kv automatically, or copy it to ~/.config/mtplx/token
+    echo MTPLX_ROLE=client > ~/.config/mtplx/env
+    atuin_env_set MTPLX_SERVER_HOST <server tailscale ip/name>   # once, for every machine (atuin kv, namespace env)
+    # token: pulled from atuin kv automatically (or copy it to ~/.config/mtplx/token)
+
+The server's address is never committed: `mtplx-server.sh url` resolves it (server: its own Tailscale address;
+client: $MTPLX_SERVER_HOST, then ~/.config/mtplx/env, then atuin kv), and the pi extension registers the
+`mtplx` provider from that at startup. (Not in `models.json`.)
 
 Then in herdr-app switch to the `main-mtplx` layout (bottom bar) or use the palette entries
 "MTPLX: start or stop server".
@@ -36,7 +41,7 @@ Then in herdr-app switch to the `main-mtplx` layout (bottom bar) or use the pale
 
 running | loading | offline (server up but Tailscale is down on the server) | stopped | unreachable (server machine off / Tailscale down / daemon not running) | unauthorized (token mismatch) | disabled (no role)
 
-`~/scripts/mtplx-server.sh {state|start|stop|restart|status|status-line|last-speed|tailscale [up|down]|token|logs}`
+`~/scripts/mtplx-server.sh {state|start|stop|restart|status|status-line|last-speed|tailscale [up|down]|host|url|token|logs}`
 
 The herdr-app bar (layout `main-mtplx`): Tailscale on the far left (click to connect/disconnect), MTPLX status,
 speed and Start/Stop on the far right. Popups go top right via the `toast-intake` + `toast-host` mods

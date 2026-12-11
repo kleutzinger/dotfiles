@@ -3,10 +3,13 @@
 #
 # The role comes from ~/.config/mtplx/env (per machine, NOT tracked by yadm):
 #   MTPLX_ROLE=server   this machine runs the model (and the mtplx-control.py daemon)
-#   MTPLX_ROLE=client   control a server over Tailscale; also set MTPLX_SERVER_HOST
+#   MTPLX_ROLE=client   control a server over Tailscale; needs MTPLX_SERVER_HOST (the server's
+#                       tailnet name or 100.x address), from $MTPLX_SERVER_HOST, this env file,
+#                       or atuin kv (namespace "env", e.g. `atuin_env_set MTPLX_SERVER_HOST ...`)
 # With no env file nothing here runs: `state` prints "disabled" and the rest refuse.
 #
-# Usage: mtplx-server.sh {state|start|stop|restart|status|status-line|last-speed|tailscale [up|down]|token|logs}
+# Usage: mtplx-server.sh {state|start|stop|restart|status|status-line|last-speed|tailscale [up|down]|host|url|token|logs}
+#   host / url: where the server listens (own Tailscale address on the server, MTPLX_SERVER_HOST on a client)
 #   state: running | loading | offline (up, Tailscale down) | stopped | unreachable | unauthorized | disabled
 set -u
 
@@ -46,6 +49,14 @@ ts_state() {
   ts_bin >/dev/null || { echo missing; return 0; }
   if ts_running; then echo up; else echo down; fi
 }
+
+# Where clients reach the model: env / env file / atuin kv (clients), or our own Tailscale address (server).
+server_host() {
+  if [[ -n "$SERVER_HOST" ]]; then printf '%s\n' "$SERVER_HOST"
+  elif command -v atuin >/dev/null 2>&1; then atuin kv get -n env MTPLX_SERVER_HOST 2>/dev/null
+  fi
+}
+own_ip() { local t; t=$(ts_bin) || return 1; "$t" ip -4 2>/dev/null | head -1; }  # last-known address is fine for a URL
 
 # ---------------------------------------------------------------- server role
 
@@ -119,11 +130,11 @@ srv_last_speed() {
 REMOTE_BODY=""
 REMOTE_CODE=000
 remote() {
-  [[ -n "$SERVER_HOST" ]] || die "MTPLX_SERVER_HOST is not set in $CONF_DIR/env"
-  local out
+  local host out; host=$(server_host)
+  [[ -n "$host" ]] || die "MTPLX_SERVER_HOST isn't set (env var, $CONF_DIR/env, or atuin kv -n env)"
   REMOTE_BODY=""; REMOTE_CODE=000
   out=$(curl -s -m 4 --connect-timeout 2 -w '\n%{http_code}' -X "$1" -H "Authorization: Bearer $(token)" \
-        "http://$SERVER_HOST:$CONTROL_PORT$2" 2>/dev/null) || return 0
+        "http://$host:$CONTROL_PORT$2" 2>/dev/null) || return 0
   REMOTE_CODE=${out##*$'\n'}
   REMOTE_BODY=${out%$'\n'*}
 }
@@ -151,7 +162,7 @@ cli_wait() { # cli_wait WANT SECONDS
 cli_start() {
   remote POST /start >/dev/null
   case "$REMOTE_CODE" in 200|202) ;; 401|403) die "unauthorized (token mismatch with the server)" ;; *) die "server unreachable" ;; esac
-  echo "starting on $SERVER_HOST ..."
+  echo "starting on $(server_host) ..."
   cli_wait running 300
 }
 
@@ -201,6 +212,10 @@ case "${1:-}" in
                if [[ "$2" == up ]]; then [[ "$s" == up ]]; else [[ "$s" == down ]]; fi ;;
       *) ts_state ;;
     esac ;;
+  host|url)  # where the model is served; used by pi to register its provider
+    case "$ROLE" in server) h=$(own_ip) ;; client) h=$(server_host) ;; *) die "MTPLX is disabled on this machine" ;; esac
+    [[ -n "${h:-}" ]] || die "no host known (is Tailscale installed / MTPLX_SERVER_HOST set?)"
+    if [[ "$1" == url ]]; then echo "http://$h:$PORT/v1"; else echo "$h"; fi ;;
   token) token ;;
   logs) require_server; tail -f "$LOG_FILE" ;;
   *) echo "usage: $0 {state|start|stop|restart|status|status-line|last-speed|tailscale [up|down]|token|logs}" >&2; exit 2 ;;
