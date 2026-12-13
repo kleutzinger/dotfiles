@@ -100,8 +100,6 @@ export default class Mtplx extends View {
   render(cx) {
     const t = theme();
     const s = this.state;
-    // Not configured on this machine (no ~/.config/mtplx/env): show nothing.
-    if (s === "disabled") return div().size_full().bg(t.chrome);
     const down = s === "unreachable" || s === "unauthorized";
     // Down / unreachable is grayed out, not red. Only a rejected token (a config error to fix) stays red.
     const bad = s === "unauthorized";
@@ -130,10 +128,12 @@ export default class Mtplx extends View {
     return h_flex().size_full().bg(t.chrome).border_t(1).border_color(t.border).pl(4).pr(10).gap(8).items_center().text_size(TEXT)
       .when(this.ts === "up" || this.ts === "down", (el) => el.child(tailscale))
       .child(div().flex_1())
-      .child(s === "loading" ? dot.loop("opacity", { from: 0.35, to: 1, period: 1000 }) : dot)
-      .child(div().text_size(TEXT).text_color(s === "running" ? t.foreground : bad ? t.blocked : s === "unreachable" ? t.dim : t.muted).child(label))
-      .when(s === "running" && this.speed, (el) => el.child(div().text_size(TEXT).text_color(t.dim).child(`· ${this.speed}`)))
-      .when(s !== "unknown" && !down && !this.busy, (el) =>
+      // MTPLX opted out on this machine (MTPLX_ROLE=none): Tailscale only.
+      .when(s !== "disabled", (el) => el
+        .child(s === "loading" ? dot.loop("opacity", { from: 0.35, to: 1, period: 1000 }) : dot)
+        .child(div().text_size(TEXT).text_color(s === "running" ? t.foreground : bad ? t.blocked : s === "unreachable" ? t.dim : t.muted).child(label))
+        .when(s === "running" && this.speed, (el) => el.child(div().text_size(TEXT).text_color(t.dim).child(`· ${this.speed}`))))
+      .when(s !== "unknown" && s !== "disabled" && !down && !this.busy, (el) =>
         el.child(div().id("mtplx-toggle").text_size(TEXT).px(8).py(2).rounded(5).text_color(t.muted).cursor_pointer()
           .hover((h) => h.bg(t.hover).text_color(t.foreground))
           .on_click((_e, cx) => this.act(action.toLowerCase(), cx)).child(action)));

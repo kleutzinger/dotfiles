@@ -2,15 +2,16 @@
 
 Only one machine (the "server", the Mac with the memory for it) actually runs the model.
 Every other machine is a "client": it shows the server's state in herdr-app and can start/stop it
-over Tailscale. Nothing in yadm runs on a machine until that machine has a role.
+over Tailscale. Every machine is a client unless its env file says otherwise.
 
 Role + secret are per-machine and **not tracked by yadm**:
 
-    ~/.config/mtplx/env     MTPLX_ROLE=server | client   (+ MTPLX_SERVER_HOST=<tailscale name or 100.x ip>)
+    ~/.config/mtplx/env     MTPLX_ROLE=server | client (default) | none   (+ MTPLX_SERVER_HOST=<tailscale name or 100.x ip>)
     ~/.config/mtplx/token   shared secret (control daemon auth + LLM API key)
                             -- or $MTPLX_TOKEN, or `atuin kv set --key MTPLX_TOKEN … -n env`
 
-No env file => `mtplx-server.sh state` prints `disabled`, the herdr-app bar draws nothing, pi stays quiet.
+No env file => client. `MTPLX_ROLE=none` opts a machine out: `state` prints `disabled`, the herdr-app bar
+shows only the Tailscale button, pi stays quiet.
 
 ## Server (this is the only machine that needs mtplx installed)
 
@@ -25,8 +26,7 @@ The model server itself listens on the Tailscale IP :8000 with the token as API 
 
 ## Client
 
-    mkdir -p ~/.config/mtplx
-    echo MTPLX_ROLE=client > ~/.config/mtplx/env
+    # nothing to do: client is the default role (no env file needed)
     atuin_env_set MTPLX_SERVER_HOST <server tailscale ip/name>   # once, for every machine (atuin kv, namespace env)
     # token: pulled from atuin kv automatically (or copy it to ~/.config/mtplx/token)
 
@@ -39,7 +39,7 @@ Then in herdr-app switch to the `main-mtplx` layout (bottom bar) or use the pale
 
 ## States
 
-running | loading | offline (server up but Tailscale is down on the server) | stopped | unreachable (server machine off / Tailscale down / daemon not running) | unauthorized (token mismatch) | disabled (no role)
+running | loading | offline (server up but Tailscale is down on the server) | stopped | unreachable (server machine off / Tailscale down / daemon not running) | unauthorized (token mismatch) | disabled (MTPLX_ROLE=none)
 
 `~/scripts/mtplx-server.sh {state|start|stop|restart|status|status-line|last-speed|tailscale [up|down]|host|url|token|logs}`
 

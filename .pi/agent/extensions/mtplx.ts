@@ -1,7 +1,7 @@
 // MTPLX local LLM in pi.
 //  - Registers the "mtplx" provider at startup. Its URL comes from `mtplx-server.sh url` (this machine's own
 //    Tailscale address on the server, $MTPLX_SERVER_HOST / env file / atuin kv on a client), so no address is
-//    committed anywhere. On a machine with no MTPLX role nothing is registered.
+//    committed anywhere. Every machine is a client by default; with MTPLX_ROLE=none nothing is registered.
 //  - /mtplx start|stop|restart|status controls the server via ~/scripts/mtplx-server.sh.
 //  - Auto-starts the server when the mtplx model is selected (or active at session start).
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";

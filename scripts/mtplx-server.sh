@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Control the local MTPLX (Qwen) server. One interface for pi, herdr-app and starship.
 #
-# The role comes from ~/.config/mtplx/env (per machine, NOT tracked by yadm):
+# The role comes from ~/.config/mtplx/env (per machine, NOT tracked by yadm); default: client.
 #   MTPLX_ROLE=server   this machine runs the model (and the mtplx-control.py daemon)
-#   MTPLX_ROLE=client   control a server over Tailscale; needs MTPLX_SERVER_HOST (the server's
-#                       tailnet name or 100.x address), from $MTPLX_SERVER_HOST, this env file,
-#                       or atuin kv (namespace "env", e.g. `atuin_env_set MTPLX_SERVER_HOST ...`)
-# With no env file nothing here runs: `state` prints "disabled" and the rest refuse.
+#   MTPLX_ROLE=client   (default) control the server over Tailscale; needs MTPLX_SERVER_HOST (the
+#                       server's tailnet name or 100.x address), from $MTPLX_SERVER_HOST, this env
+#                       file, or atuin kv (namespace "env", e.g. `atuin_env_set MTPLX_SERVER_HOST ...`)
+#   MTPLX_ROLE=none     opt out: `state` prints "disabled" and the rest refuse.
 #
 # Usage: mtplx-server.sh {state|start|stop|restart|status|status-line|last-speed|tailscale [up|down]|host|url|token|logs}
 #   host / url: where the server listens (own Tailscale address on the server, MTPLX_SERVER_HOST on a client)
@@ -16,7 +16,7 @@ set -u
 CONF_DIR="${MTPLX_CONF_DIR:-$HOME/.config/mtplx}"
 # shellcheck disable=SC1091
 [[ -f "$CONF_DIR/env" ]] && . "$CONF_DIR/env"
-ROLE="${MTPLX_ROLE:-none}"
+ROLE="${MTPLX_ROLE:-client}"  # only one server, so every other machine is a client
 MODEL="${MTPLX_MODEL:-Youssofal/Qwen4-35B-A3B-MTPLX-Bare-Speed}"
 PORT="${MTPLX_PORT:-8000}"
 CONTROL_PORT="${MTPLX_CONTROL_PORT:-8765}"
@@ -196,8 +196,8 @@ status_line() {
 
 case "${1:-}" in
   state) state ;;
-  start) case "$ROLE" in server) srv_start ;; client) cli_start ;; *) die "MTPLX is disabled on this machine (no role in $CONF_DIR/env)" ;; esac ;;
-  stop) case "$ROLE" in server) srv_stop ;; client) cli_stop ;; *) die "MTPLX is disabled on this machine (no role in $CONF_DIR/env)" ;; esac ;;
+  start) case "$ROLE" in server) srv_start ;; client) cli_start ;; *) die "MTPLX is disabled on this machine (MTPLX_ROLE=$ROLE)" ;; esac ;;
+  stop) case "$ROLE" in server) srv_stop ;; client) cli_stop ;; *) die "MTPLX is disabled on this machine (MTPLX_ROLE=$ROLE)" ;; esac ;;
   restart) "$0" stop && "$0" start ;;
   status) s=$(state); echo "$s"; [[ "$s" == running ]] ;;
   status-line) status_line ;;
