@@ -4,6 +4,9 @@ import { View, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { exec, home, theme, notify, window, checking, nextCommand } from "herdr";
 
+const DOT = 8; // one dot size for Tailscale and MTPLX
+const TEXT = 12; // one text size for every label in the bar
+
 const script = () => `${home()}/scripts/mtplx-server.sh`;
 
 export default class Mtplx extends View {
@@ -112,26 +115,26 @@ export default class Mtplx extends View {
       : s === "unauthorized" ? "MTPLX token rejected"
       : "MTPLX …";
     const action = s === "running" || s === "loading" || s === "offline" ? "Stop" : "Start";
-    const dot = div().size(8).rounded_full().bg(color);
+    const dot = div().size(DOT).rounded_full().flex_none().bg(color);
     // Far left: Tailscale. Far right: MTPLX status, speed and the Start/Stop button.
     // The Tailscale label is the button: "Tailscale running" / "Tailscale stopped"; click to flip it.
     const tsLabel = this.tsBusy ? `Tailscale ${this.tsBusy}` : this.ts === "up" ? "Tailscale running" : "Tailscale stopped";
     const tsAction = this.ts === "up" ? "down" : "up";
-    const tailscale = h_flex().id("ts-toggle").gap(6).px(6).py(2).rounded(5).items_center().text_color(t.dim)
+    const tailscale = h_flex().id("ts-toggle").gap(6).px(6).py(2).rounded(5).items_center().text_size(TEXT).text_color(t.dim)
       .when(!this.tsBusy, (el) => el.cursor_pointer()
         .tooltip(tsAction === "down" ? "Click to disconnect Tailscale" : "Click to connect Tailscale")
         .hover((h) => h.bg(t.hover).text_color(t.foreground))
         .on_click((_e, cx) => this.tsAct(tsAction, cx)))
-      .child(div().size(6).rounded_full().bg(this.ts === "up" && !this.tsBusy ? t.done : t.dim))
+      .child(div().size(DOT).rounded_full().flex_none().bg(this.ts === "up" && !this.tsBusy ? t.done : t.dim))
       .child(tsLabel);
-    return h_flex().size_full().bg(t.chrome).border_t(1).border_color(t.border).pl(4).pr(10).gap(8).items_center().text_size(12)
+    return h_flex().size_full().bg(t.chrome).border_t(1).border_color(t.border).pl(4).pr(10).gap(8).items_center().text_size(TEXT)
       .when(this.ts === "up" || this.ts === "down", (el) => el.child(tailscale))
       .child(div().flex_1())
       .child(s === "loading" ? dot.loop("opacity", { from: 0.35, to: 1, period: 1000 }) : dot)
-      .child(div().text_color(s === "running" ? t.foreground : bad ? t.blocked : s === "unreachable" ? t.dim : t.muted).child(label))
-      .when(s === "running" && this.speed, (el) => el.child(div().text_color(t.dim).child(`· ${this.speed}`)))
+      .child(div().text_size(TEXT).text_color(s === "running" ? t.foreground : bad ? t.blocked : s === "unreachable" ? t.dim : t.muted).child(label))
+      .when(s === "running" && this.speed, (el) => el.child(div().text_size(TEXT).text_color(t.dim).child(`· ${this.speed}`)))
       .when(s !== "unknown" && !down && !this.busy, (el) =>
-        el.child(div().id("mtplx-toggle").px(8).py(2).rounded(5).text_color(t.muted).cursor_pointer()
+        el.child(div().id("mtplx-toggle").text_size(TEXT).px(8).py(2).rounded(5).text_color(t.muted).cursor_pointer()
           .hover((h) => h.bg(t.hover).text_color(t.foreground))
           .on_click((_e, cx) => this.act(action.toLowerCase(), cx)).child(action)));
   }
