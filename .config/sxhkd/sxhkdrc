@@ -16,9 +16,9 @@ super + shift + f
 super + shift + w
     firefox 'https://www.google.com/android/find?u=0'
 
-# open a new terminal window (pane)
+# open a new terminal in herdr
 super + Return
-    $HOME/scripts/toggle-term.sh --new-window
+    $HOME/scripts/toggle-herdr.sh --new-terminal
 
 # run dmenu
 super + space
@@ -40,13 +40,13 @@ Print
 shift + Print
     flameshot full --clipboard --path ~/Pictures/scrots
 
-# toggle terminal
+# toggle herdr
 F1
-    $HOME/scripts/toggle-term.sh
+    $HOME/scripts/toggle-herdr.sh
 
-# toggleable firefox
+# toggle kitty terminal
 shift + F1
-    tdrop $BROWSER
+    $HOME/scripts/toggle-term.sh
 
 # open a new note
 super + n
@@ -139,10 +139,6 @@ super + shift + t
 
 # also toggle terminal
 super + shift + 1
-    $HOME/scripts/toggle-term.sh
-
-# also toggle terminal
-super + Escape
     $HOME/scripts/toggle-term.sh
 
 # pause music
