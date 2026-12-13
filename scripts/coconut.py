@@ -233,20 +233,42 @@ def run_command(cmd: List[str], capture: bool = True) -> str:
         return ""
 
 
+def read_key() -> str:
+    """Read a single keypress without waiting for Enter (falls back to a line when not a tty)."""
+    if not sys.stdin.isatty():
+        return sys.stdin.readline().strip()[:1]
+    import termios
+    import tty
+
+    fd = sys.stdin.fileno()
+    old_settings = termios.tcgetattr(fd)
+    try:
+        tty.setcbreak(fd)
+        ch = sys.stdin.read(1)
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
+    if ch == "\x03":
+        raise KeyboardInterrupt
+    return ch
+
+
 def ask_show_pictures() -> str:
     """Ask whether to show sensitive info (path/uri) and pictures.
     Blocks until answered.
     Returns 'show' (y), 'first' (f: skip images but keep going),
     'path' (p: print path/info and ask again), or 'cancel'."""
     print(
-        "Show path & pictures? [y]es / [n]o / [f]irst (skip images) / [p]ath info:"
+        "Show path & pictures? [y]es / [n]o / [f]irst (skip images) / [p]ath info:",
+        end=" ",
+        flush=True,
     )
-    answer = sys.stdin.readline().strip().lower()
-    if answer in ("y", "yes"):
+    answer = read_key().lower()
+    print(answer if answer.isprintable() else "")
+    if answer == "y":
         return "show"
-    if answer in ("f", "first", "--first", "-f"):
+    if answer == "f":
         return "first"
-    if answer in ("p", "path"):
+    if answer == "p":
         return "path"
     return "cancel"
 

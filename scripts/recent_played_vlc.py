@@ -48,9 +48,48 @@ def recent_and_time_linux_or_win(config_file_path: str) -> tuple[str, int]:
 
 
 def recent_and_time_mac() -> tuple[str, int]:
-    # Try to get the path from a running VLC instance first
+    # Recent macOS versions may hide VLC's window titles from Quartz. AppleScript
+    # can still provide the current item and playback time without launching VLC.
+    import AppKit
     import Quartz
 
+    running_vlc = AppKit.NSRunningApplication.runningApplicationsWithBundleIdentifier_(
+        "org.videolan.vlc"
+    )
+    if running_vlc:
+        try:
+            path = subprocess.check_output(
+                [
+                    "osascript",
+                    "-e",
+                    'tell application "VLC" to get path of current item',
+                ],
+                stderr=subprocess.DEVNULL,
+                text=True,
+            ).strip()
+        except subprocess.CalledProcessError:
+            path = ""
+
+        if path:
+            try:
+                playback_time = int(
+                    float(
+                        subprocess.check_output(
+                            [
+                                "osascript",
+                                "-e",
+                                'tell application "VLC" to get current time',
+                            ],
+                            stderr=subprocess.DEVNULL,
+                            text=True,
+                        ).strip()
+                    )
+                )
+            except (subprocess.CalledProcessError, ValueError):
+                playback_time = 0
+            return pathlib.Path(path).expanduser().absolute().as_uri(), playback_time
+
+    # Fall back to window titles for VLC versions without AppleScript support.
     windows = Quartz.CGWindowListCopyWindowInfo(
         Quartz.kCGWindowListExcludeDesktopElements,
         Quartz.kCGNullWindowID
@@ -115,7 +154,12 @@ def recent_and_time_mac() -> tuple[str, int]:
                                  'file:///Users/kevin/Downloads/BigBuckBunny_320x180 '
                                  'copy.mp4']
     """
-    recently_played = plist_data.get("recentlyPlayedMediaList", [])[-1]
+    recently_played_list = plist_data.get("recentlyPlayedMediaList", [])
+    if not recently_played_list:
+        print("No recent played files found.")
+        sys.exit(1)
+    # VLC stores the most recently played media first.
+    recently_played = recently_played_list[0]
     # Extract the last played time
     last_played_time = plist_data.get("recentlyPlayedMedia", {}).get(recently_played, 0)
     return recently_played, last_played_time
