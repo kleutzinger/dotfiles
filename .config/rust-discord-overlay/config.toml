@@ -3,7 +3,7 @@ show_test_users = false
 
 [voice]
 enabled = true
-anchor = "bottomright"
+anchor = "topright"
 x = 0
 y = 0
 width = 300
