@@ -1,7 +1,7 @@
 {
   "id": "root",
   "cloned_from": {
-    "name": "main",
+    "name": "main-mtplx",
     "version": "0.1.21"
   },
   "options": {
@@ -204,6 +204,112 @@
           "label": "Folded"
         }
       ]
+    },
+    "space_color": {
+      "kind": "choice",
+      "label": "Pane outline",
+      "description": "The active pane's outline colour. Follows the shown space (set by the Keypad sidebar).",
+      "default": "ansi6",
+      "choices": [
+        {
+          "value": "ansi6",
+          "label": "Teal"
+        },
+        {
+          "value": "ansi3",
+          "label": "Orange"
+        },
+        {
+          "value": "ansi4",
+          "label": "Blue"
+        },
+        {
+          "value": "ansi5",
+          "label": "Violet"
+        },
+        {
+          "value": "ansi2",
+          "label": "Green"
+        },
+        {
+          "value": "ansi1",
+          "label": "Pink"
+        }
+      ],
+      "set": {
+        "ansi6": {
+          "main": {
+            "content": {
+              "pane": {
+                "focus": {
+                  "width": 2,
+                  "color": "#1b8a7e"
+                }
+              }
+            }
+          }
+        },
+        "ansi3": {
+          "main": {
+            "content": {
+              "pane": {
+                "focus": {
+                  "width": 2,
+                  "color": "#c8653a"
+                }
+              }
+            }
+          }
+        },
+        "ansi4": {
+          "main": {
+            "content": {
+              "pane": {
+                "focus": {
+                  "width": 2,
+                  "color": "#3f74d9"
+                }
+              }
+            }
+          }
+        },
+        "ansi5": {
+          "main": {
+            "content": {
+              "pane": {
+                "focus": {
+                  "width": 2,
+                  "color": "#7461e0"
+                }
+              }
+            }
+          }
+        },
+        "ansi2": {
+          "main": {
+            "content": {
+              "pane": {
+                "focus": {
+                  "width": 2,
+                  "color": "#2f8f55"
+                }
+              }
+            }
+          }
+        },
+        "ansi1": {
+          "main": {
+            "content": {
+              "pane": {
+                "focus": {
+                  "width": 2,
+                  "color": "#c24f84"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "type": "row",
@@ -234,23 +340,9 @@
               "id": "spaces",
               "type": "block",
               "content": {
-                "mod": "sheet-side-tabs",
+                "mod": "keypad-spaces",
                 "props": {
                   "part": "spaces"
-                }
-              },
-              "size": {
-                "weight": 1
-              },
-              "min": 90
-            },
-            {
-              "id": "agents",
-              "type": "block",
-              "content": {
-                "mod": "sheet-side",
-                "props": {
-                  "part": "agents"
                 }
               },
               "size": {
@@ -270,18 +362,18 @@
           "id": "sidebar-footer",
           "type": "block",
           "content": {
-            "mod": "sheet-side",
+            "mod": "keypad-footer",
             "props": {
-              "part": "foot"
+              "footer": true
             }
           },
           "size": {
-            "px": 32
+            "px": 76
           }
         }
       ],
       "size": {
-        "px": 268
+        "px": 337
       },
       "min": 44,
       "max": 480,
@@ -291,17 +383,6 @@
       "id": "work",
       "type": "column",
       "children": [
-        {
-          "id": "tabs",
-          "type": "block",
-          "content": {
-            "mod": "sheet-tabs-labels"
-          },
-          "size": {
-            "px": 46
-          },
-          "window_drag": true
-        },
         {
           "id": "work-body",
           "type": "row",
@@ -327,7 +408,7 @@
                     "pane": {
                       "header": {
                         "content": {
-                          "mod": "sheet-pane"
+                          "mod": "keypad-pane"
                         },
                         "height": 32,
                         "program_background": true
@@ -338,10 +419,10 @@
                         "color": "background"
                       },
                       "focus": {
-                        "width": 1,
+                        "width": 2,
                         "color": "accent"
                       },
-                      "focus_lone": false,
+                      "focus_lone": true,
                       "veil": 0.15000000596046448,
                       "gap": 1,
                       "lone": true
@@ -430,11 +511,11 @@
         {
           "id": "mtplx-bar",
           "type": "block",
-          "size": {
-            "px": 26
-          },
           "content": {
             "mod": "mtplx"
+          },
+          "size": {
+            "px": 26
           }
         }
       ],
@@ -446,13 +527,6 @@
     6,
     18
   ],
-  "titlebar": "none",
-  "traffic_lights": [
-    12,
-    16
-  ],
-  "preview": "mods/sheet-tabs/preview.svg",
-  "toast": "toast-intake",
   "floating": [
     {
       "id": "toasts",
@@ -462,5 +536,13 @@
       "edge": "right",
       "align": "start"
     }
-  ]
+  ],
+  "titlebar": "none",
+  "traffic_lights": [
+    12,
+    16
+  ],
+  "preview": "mods/sheet-tabs/preview.svg",
+  "toast": "toast-intake",
+  "title": "Keypad"
 }
