@@ -234,7 +234,7 @@
               "id": "spaces",
               "type": "block",
               "content": {
-                "mod": "sheet-side",
+                "mod": "sheet-side-tabs",
                 "props": {
                   "part": "spaces"
                 }
@@ -295,7 +295,7 @@
           "id": "tabs",
           "type": "block",
           "content": {
-            "mod": "sheet-tabs"
+            "mod": "sheet-tabs-labels"
           },
           "size": {
             "px": 46
