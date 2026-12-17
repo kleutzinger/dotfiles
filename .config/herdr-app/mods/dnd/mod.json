@@ -1,0 +1,10 @@
+{
+  "place": "none",
+  "title": "Do not disturb",
+  "palette": [
+    { "title": "Do not disturb: 30 minutes", "command": "dnd.30", "words": "mute sound beep quiet silence" },
+    { "title": "Do not disturb: 1 hour", "command": "dnd.60", "words": "mute sound beep quiet silence" },
+    { "title": "Do not disturb: until I turn it off", "command": "dnd.0", "words": "mute sound beep quiet silence indefinitely" },
+    { "title": "Do not disturb: turn off", "command": "dnd.off", "words": "unmute sound beep" }
+  ]
+}

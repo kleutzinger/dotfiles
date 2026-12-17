@@ -509,14 +509,33 @@
           }
         },
         {
-          "id": "mtplx-bar",
-          "type": "block",
-          "content": {
-            "mod": "mtplx"
-          },
+          "id": "status-bar",
+          "type": "row",
           "size": {
             "px": 26
-          }
+          },
+          "children": [
+            {
+              "id": "dnd-bar",
+              "type": "block",
+              "content": {
+                "mod": "dnd"
+              },
+              "size": {
+                "px": 150
+              }
+            },
+            {
+              "id": "mtplx-bar",
+              "type": "block",
+              "content": {
+                "mod": "mtplx"
+              },
+              "size": {
+                "weight": 1
+              }
+            }
+          ]
         }
       ],
       "resizable": false
