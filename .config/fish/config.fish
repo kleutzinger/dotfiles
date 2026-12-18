@@ -151,6 +151,8 @@ else if test (uname -s) = Darwin  # MacOS
         (string match -v "/opt/homebrew/opt/ffmpeg-full/bin" $PATH)
   # add go bin dir as path, too
   set -g PATH $HOME/go/bin $PATH
+  # default Claude Code to Opus on work computer
+  set -gx ANTHROPIC_MODEL claude-opus-5-5
 end
 
 if status is-interactive
