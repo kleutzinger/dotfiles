@@ -434,11 +434,20 @@ export class SpaceList {
         || sp.some(s => (s.machine ?? null) === m && !this.shown.has(s.id));
     };
     const loadingRow = m => h_flex().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).items_center().when(collapsed, el => el.justify_center()).text_size(12).text_color(t.dim).child(collapsed ? "…" : "Loading…");
+    const cellOf = collapsed ? railCell : (el) => el;
+    // A "+ New space here/there" row: under an empty machine, and under this computer's spaces.
+    const newRow = (m, id) => cellOf(h_flex().id(id).h(28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().rounded(7)
+      .text_size(12).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
+      .on_click(() => run("space.new", { machine: m ?? "" }))
+      .when(collapsed, el => el.w(RAIL_CELL).rounded(6).justify_center().tooltip(`New space on ${m ?? "this computer"}`)
+        .child(h_flex().size(18).rounded(5).border_1().border_color(t.dim).items_center().justify_center()
+          .child(svg("mods/workspace-chrome/plus.svg").size(10))))
+      .when(!collapsed, el => el.child(svg("mods/workspace-chrome/plus.svg").size(12)).child(m ? "New space there" : "New space here")));
     if (!remote.length) {
       if (loading(null) && !rows.length) return [loadingRow(null)];
       const groups = rows.map(drawAll);
       this.activeAt = activeIn(rows, groups);
-      return groups.flat();
+      return [...groups.flat(), newRow(null, "machine-new-here")];
     }
     const machineNames = [null, ...remote];
     return machineNames.flatMap((m, mi) => {
@@ -480,13 +489,6 @@ export class SpaceList {
             .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: m ?? "" }); }).child("+")))
           .child(div().size(6).rounded(3).flex_none().bg(connected ? t.ansi2 : t.dim))
           .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11).flex_none()));
-      const empty = h_flex().id(`machine-new-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().rounded(7)
-        .text_size(12).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
-        .on_click(() => run("space.new", { machine: m ?? "" }))
-        .when(collapsed, el => el.w(RAIL_CELL).rounded(6).justify_center().tooltip(`New space on ${m ?? "this computer"}`)
-          .child(h_flex().size(18).rounded(5).border_1().border_color(t.dim).items_center().justify_center()
-            .child(svg("mods/workspace-chrome/plus.svg").size(10))))
-        .when(!collapsed, el => el.child(svg("mods/workspace-chrome/plus.svg").size(12)).child("New space there"));
       if (!collapsed && rebuilt) { before += 1; return [head]; }
       const cell = collapsed ? railCell : (el) => el;
       const guidance = !collapsed && login ? [v_flex().px(8).pb(6).gap(3).flex_none()
@@ -498,7 +500,8 @@ export class SpaceList {
             .on_click((_e, cx) => { cx.stop_propagation(); cx.write_to_clipboard(login); this.copiedLogin = login; cx.notify(); })
             .child(this.copiedLogin === login ? "Copied" : "Copy")))] : [];
       const groups = folded ? [] : mine.map(drawAll);
-      const items = [cell(head), ...guidance, ...(folded ? [] : mine.length ? groups.flat() : [loading(m) ? loadingRow(m) : cell(empty)])];
+      const here = !m && mine.length ? [newRow(null, "machine-new-here")] : [];
+      const items = [cell(head), ...guidance, ...(folded ? [] : mine.length ? [...groups.flat(), ...here] : [loading(m) ? loadingRow(m) : newRow(m, `machine-new-${m ?? "local"}`)])];
       const first = folded ? -1 : activeIn(mine, groups);
       if (first >= 0) this.activeAt = before + 1 + guidance.length + first;
       before += items.length;
