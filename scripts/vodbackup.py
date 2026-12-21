@@ -17,6 +17,7 @@ import subprocess
 import os
 import click
 import math
+import re
 import sys
 from datetime import datetime
 
@@ -33,6 +34,9 @@ assert os.path.exists(CLIENT_TOKEN_PATH), f"File not found: {CLIENT_TOKEN_PATH}"
 
 # YouTube rejects videos over 12 hours; leave some slack for keyframe-aligned cuts
 MAX_PART_SECONDS = 11 * 3600 + 55 * 60
+# Cuts land on keyframes/fragments, so pad every cut to keep a little extra rather than lose any:
+# sections grow by this much on each side and skips shrink by it
+CUT_PADDING_SECONDS = 10
 YOUTUBE_MAX_TITLE = 100
 # yt-dlp's native HLS downloader writes fragment files named after the output, which
 # breaks with `-o -` ("Unable to rename file --Frag3.part"). ffmpeg pipes mpegts instead.
@@ -65,7 +69,12 @@ def format_seconds(seconds: float) -> str:
 
 
 def parse_time(value: str) -> float:
-    """Parse seconds, M:SS or H:MM:SS"""
+    """Parse seconds, M:SS, H:MM:SS or 1h2m3s"""
+    value = value.strip()
+    units = re.fullmatch(r"(?:(\d+(?:\.\d+)?)h)?(?:(\d+(?:\.\d+)?)m)?(?:(\d+(?:\.\d+)?)s)?", value)
+    if units and value:
+        h, m, s = (float(g or 0) for g in units.groups())
+        return h * 3600 + m * 60 + s
     seconds = 0.0
     for piece in value.split(":"):
         seconds = seconds * 60 + float(piece)
@@ -83,8 +92,28 @@ def parse_skips(ctx, param, values) -> list[tuple[float, float]]:
             )
         if end <= start:
             raise click.BadParameter(f"{value!r} ends before it starts")
-        skips.append((start, end))
+        # Shrink the skip so its edges stay in the video
+        start, end = start + CUT_PADDING_SECONDS, end - CUT_PADDING_SECONDS
+        if end > start:
+            skips.append((start, end))
     return sorted(skips)
+
+
+def parse_section(ctx, param, value) -> tuple[float, float | None] | None:
+    """START-END, where either side may be left empty for the start/end of the video"""
+    if value is None:
+        return None
+    try:
+        start, end = value.split("-")
+        start = parse_time(start) if start.strip() else 0.0
+        end = parse_time(end) if end.strip() else None
+    except ValueError:
+        raise click.BadParameter(
+            f"{value!r} should look like START-END, e.g. 1:00:00-2:30:00, 1:00:00- or -2:30:00"
+        )
+    if end is not None and end <= start:
+        raise click.BadParameter(f"{value!r} ends before it starts")
+    return start, end
 
 
 def kept_segments(duration: float, skips) -> list[tuple[float, float]]:
@@ -168,6 +197,13 @@ def concat_list(source: str, ranges, start_time: float) -> str:
     help="Cut out a section, e.g. --skip 2:10:00-2:45:30. Can be given more than once",
 )
 @click.option(
+    "--section",
+    callback=parse_section,
+    metavar="START-END",
+    help="Upload only this part of the video, e.g. --section 1:00:00-2:30:00 (either side may be blank). "
+    "When streaming a URL, only that part is downloaded",
+)
+@click.option(
     "--background",
     is_flag=True,
     help="Detach and keep running after the terminal closes, logging to ~/.local/state/vodbackup/",
@@ -182,7 +218,20 @@ def main(
     stream: bool = False,
     background: bool = False,
     skips: list[tuple[float, float]] = (),
+    section: tuple[float, float | None] | None = None,
 ):
+    if section:
+        # A section is everything outside it skipped
+        start, end = section
+        # Grow the section so nothing at its edges is lost
+        start = max(start - CUT_PADDING_SECONDS, 0.0)
+        end = None if end is None else end + CUT_PADDING_SECONDS
+        skips = list(skips)
+        if start > 0:
+            skips.append((0.0, start))
+        if end is not None:
+            skips.append((end, math.inf))
+        skips.sort()
     if not url_or_path and not local_video_file:
         raise click.UsageError("Provide either URL_OR_PATH or --local-video-file")
     if url_or_path and local_video_file:
@@ -217,7 +266,7 @@ def main(
     if local_video_file:
         video_file = local_video_file
     elif os.path.exists(url_or_path):
-        video_file = os.path.basename(url_or_path)
+        video_file = url_or_path
     elif not stream:
         # Use yt-dlp to download and print the output filename
         result = subprocess.run(
