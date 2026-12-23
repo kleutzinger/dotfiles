@@ -8,10 +8,12 @@ function __git_auto_fetch_check --description "Fetch periodically and report com
     end
     set -g __git_auto_fetch_current_git_dir
 
-    set -l git_info (command git rev-parse --is-inside-work-tree --absolute-git-dir 2>/dev/null)
+    set -l git_info (command git rev-parse --is-inside-work-tree --absolute-git-dir --git-common-dir 2>/dev/null)
     or return
     test "$git_info[1]" = true; or return
     set -l git_dir "$git_info[2]"
+    # Worktrees share refs, so they share one fetch stamp via the common dir.
+    set -l common_dir (path resolve -- "$git_info[3]")
     set -l entered_repo 0
     if test "$previous_git_dir" != "$git_dir"
         set entered_repo 1
@@ -28,7 +30,7 @@ function __git_auto_fetch_check --description "Fetch periodically and report com
 
     set -l cache_dir "$cache_home/fish/git-auto-fetch"
     set -l cache_key (string replace -a '/' '%' -- "$git_dir")
-    set -l fetch_stamp "$cache_dir/$cache_key.fetch"
+    set -l fetch_stamp "$cache_dir/"(string replace -a '/' '%' -- "$common_dir")".fetch"
     set -l behind_state "$cache_dir/$cache_key.behind"
     set -l now (date +%s)
     set -l last_fetch 0
@@ -42,7 +44,13 @@ function __git_auto_fetch_check --description "Fetch periodically and report com
     if test (math "$now - $last_fetch") -ge 600
         command mkdir -p "$cache_dir"; or return
         printf '%s\n' "$now" >"$fetch_stamp"; or return
-        GIT_TERMINAL_PROMPT=0 command git fetch --quiet --prune </dev/null >/dev/null 2>&1 &
+        # Never prompt: no HTTPS credential prompt, and ssh in batch mode unless
+        # the user already configured an ssh command.
+        set -l ssh_env
+        if not set -q GIT_SSH_COMMAND; and not command git config --get core.sshCommand >/dev/null 2>&1
+            set ssh_env "GIT_SSH_COMMAND=ssh -o BatchMode=yes -o ConnectTimeout=5"
+        end
+        env GIT_TERMINAL_PROMPT=0 $ssh_env git fetch --quiet --prune --no-write-fetch-head </dev/null >/dev/null 2>&1 &
         set -l fetch_pid $last_pid
         disown $fetch_pid
         # On repo entry, give the fetch up to ~2s so the notice shows immediately.
@@ -74,10 +82,18 @@ function __git_auto_fetch_check --description "Fetch periodically and report com
     end
 end
 
+function __git_auto_fetch_preexec --on-event fish_preexec
+    set -g __git_auto_fetch_in_command 1
+end
+
+# Covers directory changes outside a command (key bindings, prevd/nextd widgets);
+# during a command, postexec runs the check once the command finishes.
 function __git_auto_fetch_on_cd --on-variable PWD --description "Check Git remote after changing directories"
+    set -q __git_auto_fetch_in_command; and return
     __git_auto_fetch_check
 end
 
 function __git_auto_fetch_postexec --on-event fish_postexec --description "Check Git remote after interactive commands"
+    set -e __git_auto_fetch_in_command
     __git_auto_fetch_check
 end
