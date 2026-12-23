@@ -53,6 +53,7 @@ function __git_auto_fetch_check --description "Fetch periodically and report com
         env GIT_TERMINAL_PROMPT=0 $ssh_env git fetch --quiet --prune --no-write-fetch-head </dev/null >/dev/null 2>&1 &
         set -l fetch_pid $last_pid
         disown $fetch_pid
+        set -g __git_auto_fetch_pid $fetch_pid
         # On repo entry, give the fetch up to ~2s so the notice shows immediately.
         if test "$entered_repo" = 1
             for i in (seq 20)
@@ -84,6 +85,22 @@ end
 
 function __git_auto_fetch_preexec --on-event fish_preexec
     set -g __git_auto_fetch_in_command 1
+
+    # A git command run while the background fetch is still updating refs can
+    # fail with "cannot lock ref". Let the fetch finish first (up to ~10s).
+    set -q __git_auto_fetch_pid; or return
+    set -l pid $__git_auto_fetch_pid
+    string match -qr '(^|[;&|(\s])git(\s|$)' -- "$argv[1]"; or return
+    if not kill -0 $pid 2>/dev/null; or test (command ps -p $pid -o comm= 2>/dev/null | path basename) != git
+        set -e __git_auto_fetch_pid
+        return
+    end
+    printf 'git: waiting for background fetch...\n' >&2
+    for i in (seq 100)
+        kill -0 $pid 2>/dev/null; or break
+        sleep 0.1
+    end
+    set -e __git_auto_fetch_pid
 end
 
 # Covers directory changes outside a command (key bindings, prevd/nextd widgets);
