@@ -1,5 +1,5 @@
 #!/bin/sh
 # Auto-add the `dokku` remote from .dokku-app-name (runs at the end of git clone).
-script="$HOME/gits/dotfiles/scripts/dokku-link.sh"
+script="$HOME/scripts/dokku-link.sh"
 [ -x "$script" ] && "$script"
 exit 0

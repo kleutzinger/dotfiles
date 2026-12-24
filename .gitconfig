@@ -29,7 +29,7 @@
 	permission-reset = !git diff -p -R --no-ext-diff --no-color | grep -E \"^(diff|(old|new) mode)\" --color=never | git apply
     checkout-from-branch = !git checkout $(git branch | awk '{print $NF}' | fzf) -- $(git ls-files | fzf --multi )
     revert-to-squash = "!f() { c=$(git log --oneline | fzf | awk '{print $1}'); git revert --no-commit $c..HEAD && git commit -m \"Revert to $c\"; }; f"
-	dokku-link = !DOKKU_LINK_VERBOSE=1 ~/gits/dotfiles/scripts/dokku-link.sh
+	dokku-link = !DOKKU_LINK_VERBOSE=1 ~/scripts/dokku-link.sh
 
 [merge]
   tool = vscode
@@ -37,6 +37,6 @@
   cmd = code --wait $MERGED
 [init]
 	defaultBranch = main
-	templateDir = ~/gits/dotfiles/git-template
+	templateDir = ~/git-template
 [core]
 	longpaths = true
