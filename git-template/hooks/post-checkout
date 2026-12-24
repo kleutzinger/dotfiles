@@ -1,5 +1,8 @@
 #!/bin/sh
-# Auto-add the `dokku` remote from .dokku-app-name (runs at the end of git clone).
+# One-shot: on the first checkout (i.e. end of git clone), add the `dokku`
+# remote if the repo has a .dokku-app-name file, then delete this hook so it
+# never runs in this repo again. Later, run `git dokku-link` by hand if needed.
 script="$HOME/scripts/dokku-link.sh"
 [ -x "$script" ] && "$script"
+rm -f -- "$0"
 exit 0
