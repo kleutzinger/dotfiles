@@ -78,7 +78,7 @@ export default class Pane extends View {
       .items_center()
       .when(!background, el => el.bg(t.background))
       .text_size(12.5)
-      .when(Boolean(tint), el => el.child(div().absolute().top(0).left(0).right(0).h(3).bg(tint).opacity(p.focused ? 1 : 0.55)))
+      .when(Boolean(tint) && p.focused, el => el.child(div().absolute().top(0).left(0).right(0).h(3).bg(tint)))
       .on_hover((hovered, cx) => { this.hovered = hovered; cx.notify(); })
       .on_click(() => run("pane.focus", { pane }))
       .when(Boolean(pic), (el) => el.child(div().flex_none().opacity(p.focused || background ? 1 : 0.6).child(pic)))

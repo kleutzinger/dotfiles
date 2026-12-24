@@ -415,7 +415,7 @@
                       },
                       "background": "background",
                       "border": {
-                        "width": 1,
+                        "width": 2,
                         "color": "background"
                       },
                       "focus": {
@@ -423,9 +423,9 @@
                         "color": "accent"
                       },
                       "focus_lone": true,
-                      "veil": 0.15000000596046448,
                       "gap": 1,
-                      "lone": true
+                      "lone": true,
+                      "veil": 0.15
                     }
                   },
                   "background": "border"
